@@ -461,6 +461,16 @@ function axisLook(camPos, objPos, shiftX) {
 const WORK_P0 = 0.25, WORK_STEP = 0.0955;
 const WORK_PS = PROJECTS.map((_, i) => WORK_P0 + i * WORK_STEP);
 
+/* phones: at a project stop the frame and its plinth are pushed into the top of
+   the screen with a lens shift, so the card can sit below without covering them */
+const LENS_Y = SMALL ? 0.49 : 0;
+const LENS_A = WORK_PS[0] - 0.03, LENS_B = WORK_PS[WORK_PS.length - 1] + 0.03;
+function lensAt(p) {
+  if (!LENS_Y) return 0;
+  const ramp = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  return LENS_Y * ramp(LENS_A, LENS_A + 0.032, p) * (1 - ramp(LENS_B - 0.032, LENS_B, p));
+}
+
 function buildStops() {
   const stops = [];
   const push = (p, pos, obj, shift, focus) => stops.push({
@@ -474,7 +484,7 @@ function buildStops() {
 
   PROJECTS.forEach((p, i) => {
     const camX = p.side * (SMALL ? 0.55 : 0.5);
-    const dist = SMALL ? (p.kind === 'poster' ? 3.4 : 4.6) : (p.kind === 'poster' ? 3.0 : 4.0);
+    const dist = SMALL ? (p.kind === 'poster' ? 4.05 : 4.6) : (p.kind === 'poster' ? 3.0 : 4.0);
     push(WORK_PS[i],
       [camX, SMALL ? 1.42 : 1.4, p.z + dist],
       [p.side * 2.3, SMALL ? 1.28 : 1.12, p.z],
@@ -661,6 +671,9 @@ function tick(now) {
   camLook.lerp(_look, k);
   camera.position.copy(camPos);
   camera.lookAt(camLook);
+  camera.updateProjectionMatrix();
+  camera.projectionMatrix.elements[9] = -lensAt(curP);
+  camera.projectionMatrixInverse.copy(camera.projectionMatrix).invert();
 
   // one gallery spot, parked over whichever object you are nearest
   spot.position.set(_foc.x * 0.55, 3.35, _foc.z + 1.75);
