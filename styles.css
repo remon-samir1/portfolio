@@ -68,6 +68,7 @@ html.is-3d #grain{opacity:1}
 .nav a{transition:color .35s ease;padding-bottom:3px;border-bottom:1px solid transparent}
 .nav a:hover,.nav a.is-on{color:var(--ink);border-bottom-color:var(--ink)}
 @media (max-width:600px){.brand span{display:none}.nav{gap:14px;font-size:9px}}
+@media (max-width:460px){.nav{display:none}}
 
 /* ---------------- scroll rail + counter (3D only) ---------------- */
 #rail{display:none}
@@ -281,7 +282,14 @@ html.is-3d #scroll-space{display:block;height:820vh}
     background:linear-gradient(180deg,rgba(246,242,234,0) 0%,rgba(246,242,234,.72) 22%,rgba(246,242,234,.94) 46%,rgba(246,242,234,.98) 100%);
   }
   html.is-3d .name{font-size:clamp(2.5rem,11vw,3.6rem)}
-  html.is-3d .proj__rows > div{padding:7px 0}
+  html.is-3d .proj__rows > div{padding:6px 0}
+  html.is-3d .proj__rows > div:nth-child(2){display:none}
+  html.is-3d .proj__title{font-size:1.55rem;margin-bottom:6px}
+  html.is-3d .proj__sub{font-size:12px;line-height:1.4}
+  html.is-3d .proj__head{margin-bottom:8px}
+  html.is-3d .proj__meta{margin-top:10px;font-size:9px}
+  html.is-3d .eyebrow{margin-bottom:10px}
+  html.is-3d #p-work .inner{padding:16px 18px 14px}
   html.is-3d .proj__rows dd{font-size:12px;line-height:1.45}
   html.is-3d .proj__sub{font-size:12.6px}
   html.is-3d .facts div:nth-child(n+5){display:none}
