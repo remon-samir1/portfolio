@@ -74,7 +74,7 @@ async function boot() {
     fov: 72,
     name: { z: -2, w: 5.8, y: 2.85 },
     about: { z: -11, wireX: 2.2, wireY: 2.5, slabX: 1.6, wordY: 5.2, wordS: 0.7 },
-    screen: { x: 0, y: 3.15, w: 2.7, h: 1.69, z0: -16, gap: 6.2, yaw: 0 },
+    screen: { x: 0, y: 3.0, w: 2.7, h: 1.69, z0: -16, gap: 6.2, yaw: 0 },
     stack: { z: -58, r: 3.0, wordY: 4.3, wordS: 0.9 },
     portal: { z: -80, r: 2.3, r2: 2.9 },
     dust: { n: 700, spread: 16 },
@@ -305,7 +305,7 @@ async function boot() {
     new THREE.IcosahedronGeometry(SMALL ? 1.7 : 2.7, 1),
     new THREE.MeshBasicMaterial({ color: 0xa9a2e8, wireframe: true, transparent: true, opacity: 0.32, toneMapped: false })
   );
-  wire.position.set(L.about.wireX + 1.4, L.about.wireY - 0.5, -4);
+  wire.position.set(L.about.wireX + 3.2, L.about.wireY - 1.7, -7);
   about.add(wire);
 
   const slabMat = new THREE.MeshStandardMaterial({ color: 0x1d2233, metalness: 0.8, roughness: 0.4, transparent: true, opacity: 0.9 });
