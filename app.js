@@ -74,7 +74,7 @@ async function boot() {
     fov: 72,
     name: { z: -2, w: 5.8, y: 2.85 },
     about: { z: -11, wireX: 2.2, wireY: 2.5, slabX: 1.6, wordY: 5.2, wordS: 0.7 },
-    screen: { x: 0, y: 4.2, w: 3.4, h: 2.12, z0: -16, gap: 6.2, yaw: 0 },
+    screen: { x: 0, y: 3.15, w: 2.7, h: 1.69, z0: -16, gap: 6.2, yaw: 0 },
     stack: { z: -58, r: 3.0, wordY: 4.3, wordS: 0.9 },
     portal: { z: -80, r: 2.3, r2: 2.9 },
     dust: { n: 700, spread: 16 },
@@ -128,7 +128,7 @@ async function boot() {
 
   const canvas = document.getElementById('gl');
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, alpha: false, powerPreference: 'high-performance' });
-  renderer.setClearColor(0x070708, 1);
+  renderer.setClearColor(0x0b0d14, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.2;
   const baseDPR = Math.min(window.devicePixelRatio || 1, SMALL ? 1.6 : 2);
@@ -136,7 +136,7 @@ async function boot() {
   renderer.setSize(window.innerWidth, window.innerHeight, false);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x070708, SMALL ? 0.028 : 0.022);
+  scene.fog = new THREE.FogExp2(0x141728, SMALL ? 0.019 : 0.014);
   const camera = new THREE.PerspectiveCamera(L.fov, window.innerWidth / window.innerHeight, 0.1, 420);
   const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 
@@ -159,6 +159,33 @@ async function boot() {
 
   const world = new THREE.Group();
   scene.add(world);
+  /* ---- gradient sky: layered shades, no flat black ---- */
+  const sky = new THREE.Mesh(
+    new THREE.SphereGeometry(320, 32, 24),
+    new THREE.ShaderMaterial({
+      side: THREE.BackSide, depthWrite: false, fog: false,
+      uniforms: {
+        cTop: { value: new THREE.Color(0x33436f) },
+        cMid: { value: new THREE.Color(0x453356) },
+        cLow: { value: new THREE.Color(0x1d2540) },
+        cBot: { value: new THREE.Color(0x0a0d16) }
+      },
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position,1.0); }',
+      fragmentShader: [
+        'varying vec3 vP; uniform vec3 cTop; uniform vec3 cMid; uniform vec3 cLow; uniform vec3 cBot;',
+        'void main(){',
+        '  float h = clamp(normalize(vP).y * 0.5 + 0.5, 0.0, 1.0);',
+        '  vec3 c = mix(cBot, cLow, smoothstep(0.0, 0.34, h));',
+        '  c = mix(c, cMid, smoothstep(0.30, 0.62, h));',
+        '  c = mix(c, cTop, smoothstep(0.60, 1.0, h));',
+        '  gl_FragColor = vec4(c, 1.0);',
+        '}'
+      ].join('\n')
+    })
+  );
+  sky.position.set(0, 0, -40);
+  scene.add(sky);
+
 
   /* ---- text helpers ---- */
   const measureCanvas = document.createElement('canvas');
@@ -212,8 +239,8 @@ async function boot() {
     t.colorSpace = THREE.SRGBColorSpace;
     return t;
   }
-  const glowLime = glowTexture(217, 224, 75);
-  const glowBlue = glowTexture(120, 145, 255);
+  const glowLime = glowTexture(233, 215, 179);
+  const glowBlue = glowTexture(169, 162, 232);
 
   function glowSprite(size, tex = glowLime, opacity = 0.5) {
     return new THREE.Mesh(
@@ -224,21 +251,21 @@ async function boot() {
 
   /* ---- lights ---- */
   scene.add(new THREE.AmbientLight(0xffffff, 0.4));
-  const key = new THREE.DirectionalLight(0xc3caff, 0.9);
+  const key = new THREE.DirectionalLight(0xd8dcff, 0.85);
   key.position.set(6, 12, 8);
   scene.add(key);
-  const lime = new THREE.PointLight(0xd9e04b, 7, 26, 2);
+  const lime = new THREE.PointLight(0xe9d7b3, 7, 26, 2);
   lime.position.set(0, 2.6, -4);
   scene.add(lime);
 
   /* ---- floor + rails ---- */
-  const grid = new THREE.GridHelper(460, 184, 0x2c2c36, 0x16161b);
+  const grid = new THREE.GridHelper(460, 184, 0x36405f, 0x1b2033);
   grid.position.set(0, -2.3, -60);
   grid.material.transparent = true;
-  grid.material.opacity = 0.7;
+  grid.material.opacity = 0.42;
   world.add(grid);
 
-  const railMat = new THREE.MeshBasicMaterial({ color: 0xd9e04b, transparent: true, opacity: 0.1, toneMapped: false });
+  const railMat = new THREE.MeshBasicMaterial({ color: 0xe9d7b3, transparent: true, opacity: 0.1, toneMapped: false });
   for (const sx of [-L.railX, L.railX]) {
     const rail = new THREE.Mesh(new THREE.BoxGeometry(0.02, 0.02, 150), railMat);
     rail.position.set(sx, -1.62, -62);
@@ -250,18 +277,18 @@ async function boot() {
   hero.position.set(0, 0, L.name.z);
   world.add(hero);
 
-  const name = textW({ text: 'REMON SAMIR', size: 220, spacing: 8, pad: 26, color: '#f8f6f0' }, L.name.w);
+  const name = textW({ text: 'REMON SAMIR', size: 220, spacing: 8, pad: 26, color: '#faf7ef' }, L.name.w);
   name.position.set(0, L.name.y, 0);
   hero.add(name);
 
   const rule = new THREE.Mesh(
     new THREE.PlaneGeometry(L.name.w * 0.92, 0.014),
-    new THREE.MeshBasicMaterial({ color: 0xd9e04b, toneMapped: false, transparent: true, opacity: 0.9 })
+    new THREE.MeshBasicMaterial({ color: 0xe9d7b3, toneMapped: false, transparent: true, opacity: 0.9 })
   );
   rule.position.set(0, L.name.y - (L.name.w / 5.3) * 0.72, 0.01);
   hero.add(rule);
 
-  const sub = textW({ text: 'FRONT-END ENGINEER · ISMAILIA, EGYPT', font: '"JetBrains Mono", monospace', size: 44, spacing: 6, pad: 20, color: '#a9a69e' }, L.name.w * (SMALL ? 0.62 : 0.42));
+  const sub = textW({ text: 'FRONT-END ENGINEER · ISMAILIA, EGYPT', font: '"JetBrains Mono", monospace', size: 44, spacing: 6, pad: 20, color: '#b9b3a8' }, L.name.w * (SMALL ? 0.62 : 0.42));
   sub.position.set(0, rule.position.y - (SMALL ? 0.3 : 0.42), 0.01);
   hero.add(sub);
 
@@ -276,12 +303,12 @@ async function boot() {
 
   const wire = new THREE.Mesh(
     new THREE.IcosahedronGeometry(SMALL ? 1.7 : 2.7, 1),
-    new THREE.MeshBasicMaterial({ color: 0x9aa6ff, wireframe: true, transparent: true, opacity: 0.26, toneMapped: false })
+    new THREE.MeshBasicMaterial({ color: 0xa9a2e8, wireframe: true, transparent: true, opacity: 0.32, toneMapped: false })
   );
-  wire.position.set(L.about.wireX, L.about.wireY, -3);
+  wire.position.set(L.about.wireX + 1.4, L.about.wireY - 0.5, -4);
   about.add(wire);
 
-  const slabMat = new THREE.MeshStandardMaterial({ color: 0x16161c, metalness: 0.8, roughness: 0.4, transparent: true, opacity: 0.9 });
+  const slabMat = new THREE.MeshStandardMaterial({ color: 0x1d2233, metalness: 0.8, roughness: 0.4, transparent: true, opacity: 0.9 });
   for (let i = 0; i < 5; i++) {
     const s = new THREE.Mesh(new THREE.BoxGeometry(2.6 + i * 0.4, 0.05, 1.4), slabMat);
     s.position.set(L.about.slabX - i * 0.25, 0.4 + i * 0.55, -5 - i * 1.6);
@@ -289,19 +316,17 @@ async function boot() {
     about.add(s);
   }
 
-  const profileWord = textW({ text: 'PROFILE', size: 200, spacing: 12, pad: 16, color: '#3d3d46' }, L.about.wordS * 4.6, 0.45);
-  profileWord.position.set(SMALL ? 0.6 : 2.4, L.about.wordY, -13);
-  profileWord.rotation.y = -0.3;
+  const profileWord = new THREE.Group();
   about.add(profileWord);
 
   /* ---- work corridor ---- */
   const PROJECTS = [
-    { n: '01', title: 'Learnoo', img: 'learnoo', tag: 'LIVE · UNIVERSITY PLATFORM', items: ['Live sessions', 'WebRTC calls', 'HLS lectures', 'AR / EN routing'], accent: '#d9e04b' },
-    { n: '02', title: 'Joba Natural Hub', img: 'joba', tag: 'LIVE · STOREFRONT', items: ['100+ catalogue', 'Category filters', 'Cart + pagination', 'RTL layouts'], accent: '#d9e04b' },
-    { n: '03', title: 'ERP System', img: null, tag: 'INTERNAL · SUNMED', items: ['01 Inventory', '02 Clients', '03 Orders', '04 Invoices', '05 Reports', '06 Roles'], accent: '#8f9cff' },
-    { n: '04', title: 'Joba Academy', img: null, tag: 'SHIPPED · COURSES', items: ['01 Courses', '02 Trainers', '03 Students', '04 Lessons', '05 Enrolments', '06 Reports'], accent: '#8f9cff' },
-    { n: '05', title: 'Job Hunter', img: null, tag: 'IN DEVELOPMENT · OWN PRODUCT', items: ['01 Upload CV', '02 Match jobs', '03 Fit score', '04 ATS tips'], accent: '#d9e04b' },
-    { n: '06', title: 'SunMed Agency', img: 'sunmed', tag: 'LIVE · CORPORATE', items: ['SSR + SSG', 'Bilingual', 'SEO', '95+ Lighthouse'], accent: '#d9e04b' }
+    { n: '01', title: 'Learnoo', img: 'learnoo', tag: 'LIVE · UNIVERSITY PLATFORM', url: 'learnoo.app', items: ['Live sessions', 'WebRTC calls', 'HLS lectures', 'AR / EN routing'], accent: '#e9d7b3' },
+    { n: '02', title: 'Joba Natural Hub', img: 'joba', tag: 'LIVE · STOREFRONT', url: 'jobanaturalhub.com', items: ['100+ catalogue', 'Category filters', 'Cart + pagination', 'RTL layouts'], accent: '#e9d7b3' },
+    { n: '03', title: 'ERP System', img: null, tag: 'INTERNAL · SUNMED', url: 'erp.sunmed.local', items: ['01 Inventory', '02 Clients', '03 Orders', '04 Invoices', '05 Reports', '06 Roles'], accent: '#a9a2e8' },
+    { n: '04', title: 'Joba Academy', img: null, tag: 'SHIPPED · COURSES', url: 'jobaacademy.com', items: ['01 Courses', '02 Trainers', '03 Students', '04 Lessons', '05 Enrolments', '06 Reports'], accent: '#a9a2e8' },
+    { n: '05', title: 'Job Hunter', img: null, tag: 'IN DEVELOPMENT · OWN PRODUCT', url: 'jobhunter.app', items: ['01 Upload CV', '02 Match jobs', '03 Fit score', '04 ATS tips'], accent: '#e9d7b3' },
+    { n: '06', title: 'SunMed Agency', img: 'sunmed', tag: 'LIVE · CORPORATE', url: 'sunmedagency.com', items: ['SSR + SSG', 'Bilingual', 'SEO', '95+ Lighthouse'], accent: '#e9d7b3' }
   ];
 
   function panelTexture(p) {
@@ -309,7 +334,7 @@ async function boot() {
     const c = document.createElement('canvas');
     c.width = W; c.height = H;
     const x = c.getContext('2d');
-    x.fillStyle = '#0a0a0d'; x.fillRect(0, 0, W, H);
+    x.fillStyle = '#0d1018'; x.fillRect(0, 0, W, H);
 
     x.strokeStyle = 'rgba(255,255,255,.05)'; x.lineWidth = 1;
     for (let i = 0; i <= 16; i++) { x.beginPath(); x.moveTo(i * 64, 0); x.lineTo(i * 64, H); x.stroke(); }
@@ -325,7 +350,7 @@ async function boot() {
       x.beginPath(); x.moveTo(px + dx * Lg, py); x.lineTo(px, py); x.lineTo(px, py + dy * Lg); x.stroke();
     });
 
-    x.fillStyle = 'rgba(244,242,236,.42)';
+    x.fillStyle = 'rgba(247,244,236,.42)';
     x.font = '500 21px "JetBrains Mono", monospace';
     x.fillText(`PROJECT ${p.n} — ${p.tag}`, 96, 116);
 
@@ -333,11 +358,11 @@ async function boot() {
     p.items.forEach((it, i) => {
       x.fillStyle = p.accent;
       x.fillRect(78, 214 + i * 46, 7, 7);
-      x.fillStyle = i % 2 === 0 ? 'rgba(244,242,236,.82)' : 'rgba(244,242,236,.5)';
+      x.fillStyle = i % 2 === 0 ? 'rgba(247,244,236,.82)' : 'rgba(247,244,236,.5)';
       x.fillText(it, 100, 232 + i * 46);
     });
 
-    x.fillStyle = '#f7f5ef';
+    x.fillStyle = '#faf7ef';
     x.font = '400 74px Anton, "Arial Narrow", Impact, sans-serif';
     const words = p.title.toUpperCase().split(' ');
     const baseY = H - 96 - (words.length - 1) * 62;
@@ -359,49 +384,236 @@ async function boot() {
     return t;
   }
 
+  /* ---- device mockups ---- */
+  function canvasTex(c) {
+    const t = new THREE.CanvasTexture(c);
+    t.colorSpace = THREE.SRGBColorSpace;
+    t.anisotropy = maxAniso;
+    return t;
+  }
+  function roundRect(x, px, py, pw, ph, r) {
+    x.beginPath();
+    x.moveTo(px + r, py);
+    x.arcTo(px + pw, py, px + pw, py + ph, r);
+    x.arcTo(px + pw, py + ph, px, py + ph, r);
+    x.arcTo(px, py + ph, px, py, r);
+    x.arcTo(px, py, px + pw, py, r);
+    x.closePath();
+  }
+  function coverDraw(x, img, dx, dy, dw, dh, focus) {
+    const ir = img.naturalWidth / img.naturalHeight, dr = dw / dh;
+    let sw = img.naturalWidth, sh = img.naturalHeight, sx = 0, sy = 0;
+    if (ir > dr) { sw = sh * dr; sx = (img.naturalWidth - sw) / 2; }
+    else { sh = sw / dr; sy = (img.naturalHeight - sh) * (focus === undefined ? 0.2 : focus); }
+    x.drawImage(img, sx, sy, sw, sh, dx, dy, dw, dh);
+  }
+  function chromeBar(x, W, barH, label) {
+    x.fillStyle = '#0d1019'; x.fillRect(0, 0, W, barH);
+    x.strokeStyle = 'rgba(247,244,236,.07)'; x.lineWidth = 2;
+    x.beginPath(); x.moveTo(0, barH); x.lineTo(W, barH); x.stroke();
+    ['#39405a', '#39405a', '#39405a'].forEach((col, i) => {
+      x.fillStyle = col; x.beginPath(); x.arc(30 + i * 26, barH / 2, barH * 0.13, 0, Math.PI * 2); x.fill();
+    });
+    roundRect(x, W * 0.31, barH * 0.25, W * 0.38, barH * 0.5, barH * 0.25);
+    x.fillStyle = '#171c2b'; x.fill();
+    x.fillStyle = 'rgba(247,244,236,.45)';
+    x.font = '500 ' + Math.round(barH * 0.3) + 'px "JetBrains Mono", monospace';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(label, W * 0.5, barH * 0.52);
+    x.textAlign = 'left'; x.textBaseline = 'alphabetic';
+  }
+  /* a designed product UI for projects without a real screenshot */
+  function uiCanvas(x, W, H, barH, p) {
+    const acc = p.accent, top = barH;
+    const g = x.createLinearGradient(0, top, W, H);
+    g.addColorStop(0, '#101527'); g.addColorStop(0.55, '#0e1320'); g.addColorStop(1, '#141026');
+    x.fillStyle = g; x.fillRect(0, top, W, H - top);
+
+    const sb = 268;
+    x.fillStyle = 'rgba(9,11,19,.85)'; x.fillRect(0, top, sb, H - top);
+    x.fillStyle = acc; x.beginPath(); x.arc(44, top + 54, 9, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(247,244,236,.82)';
+    x.font = '500 22px "JetBrains Mono", monospace';
+    x.fillText(p.title.toUpperCase().split(' ')[0], 66, top + 62);
+    p.items.slice(0, 6).forEach((it, i) => {
+      const y = top + 130 + i * 54;
+      if (i === 0) { x.fillStyle = 'rgba(247,244,236,.06)'; x.fillRect(14, y - 24, sb - 28, 42); }
+      x.fillStyle = i === 0 ? acc : 'rgba(247,244,236,.34)';
+      x.fillRect(30, y - 9, 6, 6);
+      x.fillStyle = i === 0 ? 'rgba(247,244,236,.9)' : 'rgba(247,244,236,.4)';
+      x.font = '400 19px Inter, sans-serif';
+      x.fillText(it.replace(/^\d+\s+/, ''), 52, y);
+    });
+
+    const mx = sb + 44, mw = W - mx - 44;
+    x.fillStyle = 'rgba(247,244,236,.92)';
+    x.font = '400 40px Anton, Impact, sans-serif';
+    x.fillText(p.title.toUpperCase(), mx, top + 84);
+    x.fillStyle = 'rgba(247,244,236,.35)';
+    x.font = '400 17px "JetBrains Mono", monospace';
+    x.fillText(p.tag, mx, top + 116);
+
+    const cards = 3, cw = (mw - 2 * 22) / cards;
+    ['Total', 'Active', 'This month'].forEach((lab, i) => {
+      const cx = mx + i * (cw + 22);
+      x.fillStyle = 'rgba(247,244,236,.045)';
+      roundRect(x, cx, top + 152, cw, 118, 12); x.fill();
+      x.strokeStyle = 'rgba(247,244,236,.08)'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = 'rgba(247,244,236,.34)';
+      x.font = '400 14px "JetBrains Mono", monospace';
+      x.fillText(lab.toUpperCase(), cx + 20, top + 184);
+      x.fillStyle = i === 0 ? acc : 'rgba(247,244,236,.86)';
+      x.font = '400 44px Anton, Impact, sans-serif';
+      x.fillText(['248', '96', '1.2k'][i], cx + 20, top + 232);
+    });
+
+    const ty = top + 310;
+    x.fillStyle = 'rgba(247,244,236,.05)'; x.fillRect(mx, ty, mw, 46);
+    ['ID', 'Name', 'Status', 'Amount'].forEach((h, i) => {
+      x.fillStyle = 'rgba(247,244,236,.4)';
+      x.font = '500 14px "JetBrains Mono", monospace';
+      x.fillText(h.toUpperCase(), mx + 18 + i * (mw / 4), ty + 30);
+    });
+    for (let r = 0; r < 6; r++) {
+      const ry = ty + 46 + r * 58;
+      x.fillStyle = r % 2 ? 'rgba(247,244,236,.018)' : 'rgba(247,244,236,.035)';
+      x.fillRect(mx, ry, mw, 58);
+      x.fillStyle = 'rgba(247,244,236,.62)';
+      x.font = '400 16px Inter, sans-serif';
+      x.fillText(String(1042 + r * 7), mx + 18, ry + 36);
+      x.fillText(p.items[(r + 1) % p.items.length].replace(/^\d+\s+/, '') + ' ' + (r + 1), mx + 18 + mw / 4, ry + 36);
+      x.fillStyle = r % 3 === 0 ? acc : 'rgba(247,244,236,.32)';
+      roundRect(x, mx + 18 + mw / 2, ry + 18, 92, 22, 11); x.fill();
+      x.fillStyle = 'rgba(247,244,236,.5)';
+      x.fillText((12 + r * 3.5).toFixed(1) + 'k', mx + 18 + (mw / 4) * 3, ry + 36);
+    }
+  }
+
+  function screenTexture(p, img) {
+    const W = 1600, H = 1000, R = 22, barH = 66;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    x.save(); roundRect(x, 0, 0, W, H, R); x.clip();
+    x.fillStyle = '#0b0e17'; x.fillRect(0, 0, W, H);
+    if (img) coverDraw(x, img, 0, barH, W, H - barH, 0.05);
+    else uiCanvas(x, W, H, barH, p);
+    chromeBar(x, W, barH, p.url || 'localhost:3000');
+    x.restore();
+    return canvasTex(c);
+  }
+  function mobileUi(x, W, H, p) {
+    const g = x.createLinearGradient(0, 0, W, H);
+    g.addColorStop(0, '#131a2e'); g.addColorStop(0.6, '#101425'); g.addColorStop(1, '#171227');
+    x.fillStyle = g; x.fillRect(0, 0, W, H);
+    x.fillStyle = p.accent;
+    x.beginPath(); x.arc(52, 96, 10, 0, Math.PI * 2); x.fill();
+    x.fillStyle = 'rgba(247,244,236,.85)';
+    x.font = '400 30px Anton, Impact, sans-serif';
+    x.fillText(p.title.split(' ')[0].toUpperCase(), 74, 108);
+    x.fillStyle = 'rgba(247,244,236,.9)';
+    x.font = '400 62px Anton, Impact, sans-serif';
+    const words = p.title.toUpperCase().split(' ');
+    words.forEach((w, i) => x.fillText(w, 40, 250 + i * 66));
+    x.fillStyle = 'rgba(247,244,236,.4)';
+    x.font = '400 20px "JetBrains Mono", monospace';
+    x.fillText(p.tag, 40, 250 + words.length * 66 + 26);
+    for (let i = 0; i < 4; i++) {
+      const y = 250 + words.length * 66 + 70 + i * 108;
+      x.fillStyle = 'rgba(247,244,236,.05)';
+      roundRect(x, 34, y, W - 68, 88, 16); x.fill();
+      x.strokeStyle = 'rgba(247,244,236,.08)'; x.lineWidth = 1.5; x.stroke();
+      x.fillStyle = i === 0 ? p.accent : 'rgba(247,244,236,.28)';
+      x.fillRect(56, y + 30, 8, 28);
+      x.fillStyle = 'rgba(247,244,236,.7)';
+      x.font = '400 20px Inter, sans-serif';
+      x.fillText(p.items[i % p.items.length].replace(/^\d+\s+/, ''), 82, y + 40);
+      x.fillStyle = 'rgba(247,244,236,.3)';
+      x.font = '400 16px "JetBrains Mono", monospace';
+      x.fillText('0' + (i + 1), 82, y + 66);
+    }
+  }
+  function phoneTexture(p, img) {
+    const W = 520, H = 1080, R = 56;
+    const c = document.createElement('canvas'); c.width = W; c.height = H;
+    const x = c.getContext('2d');
+    roundRect(x, 2, 2, W - 4, H - 4, R);
+    x.fillStyle = '#080a11'; x.fill();
+    x.save(); roundRect(x, 12, 12, W - 24, H - 24, R - 10); x.clip();
+    if (img) coverDraw(x, img, 0, 0, W, H, 0);
+    else mobileUi(x, W, H, p);
+    x.fillStyle = 'rgba(247,244,236,.10)'; x.fillRect(0, H - 96, W, 1);
+    x.restore();
+    x.fillStyle = '#080a11';
+    roundRect(x, W / 2 - 62, 22, 124, 26, 13); x.fill();
+    return canvasTex(c);
+  }
+
   const screens = [];
   PROJECTS.forEach((p, i) => {
+    const img = p.img ? document.querySelector('img[data-shot="' + p.img + '"]') : null;
     const g = new THREE.Group();
     const z = L.screen.z0 - i * L.screen.gap;
     g.position.set(L.screen.x, L.screen.y, z);
     g.rotation.y = L.screen.yaw;
+    const sw = L.screen.w, sh = L.screen.h;
 
-    const frame = new THREE.Mesh(
-      new THREE.BoxGeometry(L.screen.w + 0.2, L.screen.h + 0.2, 0.14),
-      new THREE.MeshStandardMaterial({ color: 0x101014, metalness: 0.85, roughness: 0.35, transparent: true, opacity: 1 })
+    const lid = new THREE.Mesh(
+      new THREE.BoxGeometry(sw + 0.24, sh + 0.24, 0.1),
+      new THREE.MeshStandardMaterial({ color: 0x151a26, metalness: 0.92, roughness: 0.26 })
     );
-    frame.position.z = -0.06;
-    g.add(frame);
+    lid.position.z = -0.06;
+    g.add(lid);
 
-    let map;
-    if (p.img) {
-      const el = document.querySelector(`img[data-shot="${p.img}"]`);
-      map = el ? imageTexture(el) : panelTexture(p);
-    } else {
-      map = panelTexture(p);
+    const scr = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw, sh),
+      new THREE.MeshBasicMaterial({ map: screenTexture(p, img), transparent: true, toneMapped: false })
+    );
+    scr.position.z = 0.014;
+    g.add(scr);
+
+    const base = new THREE.Mesh(
+      new THREE.BoxGeometry(sw + 0.52, 0.055, 0.46),
+      new THREE.MeshStandardMaterial({ color: 0x11151f, metalness: 0.9, roughness: 0.32 })
+    );
+    base.position.set(0, -sh / 2 - 0.16, 0.2);
+    base.rotation.x = 0.1;
+    g.add(base);
+
+    const lip = new THREE.Mesh(
+      new THREE.PlaneGeometry(sw + 0.52, 0.012),
+      new THREE.MeshBasicMaterial({ color: 0xe9d7b3, toneMapped: false, transparent: true, opacity: 0.5 })
+    );
+    lip.position.set(0, -sh / 2 - 0.19, 0.21);
+    g.add(lip);
+
+    const refl = new THREE.Mesh(scr.geometry, scr.material.clone());
+    refl.material.opacity = 0.05;
+    refl.material.transparent = true;
+    refl.scale.set(1, -0.34, 1);
+    refl.position.set(0, -sh / 2 - 0.42, 0.2);
+    g.add(refl);
+
+    if (!SMALL) {
+      const ph = sh * 0.62, pw = ph * (520 / 1080);
+      const phone = new THREE.Mesh(
+        new THREE.PlaneGeometry(pw, ph),
+        new THREE.MeshBasicMaterial({ map: phoneTexture(p, img), transparent: true, toneMapped: false })
+      );
+      phone.position.set(-sw * 0.4, -sh * 0.36, 0.55);
+      phone.rotation.y = 0.26;
+      g.add(phone);
     }
-    const screenMat = new THREE.MeshBasicMaterial({ map, toneMapped: false, transparent: true, color: p.img ? 0xa8a8a8 : 0xffffff });
-    const screen = new THREE.Mesh(new THREE.PlaneGeometry(L.screen.w, L.screen.h), screenMat);
-    screen.position.z = 0.03;
-    g.add(screen);
 
-    const strip = new THREE.Mesh(
-      new THREE.PlaneGeometry(L.screen.w + 0.2, 0.018),
-      new THREE.MeshBasicMaterial({ color: 0xd9e04b, toneMapped: false, transparent: true, opacity: 0.9 })
-    );
-    strip.position.set(0, -L.screen.h / 2 - 0.13, 0.03);
-    g.add(strip);
-
-    const num = textW({ text: `${p.n} / 06`, font: '"JetBrains Mono", monospace', size: 40, spacing: 4, pad: 14, color: '#d9e04b' }, L.screen.w * 0.13, 0.95);
-    num.position.set(0, L.screen.h / 2 + 0.24, 0.03);
+    const num = textW({ text: p.n + ' / 06', font: '"JetBrains Mono", monospace', size: 40, spacing: 4, pad: 14, color: '#e9d7b3' }, sw * 0.13, 0.95);
+    num.position.set(0, sh / 2 + 0.26, 0.03);
     if (!SMALL) g.add(num);
 
-    const title = textW({ text: p.title.toUpperCase(), size: 110, pad: 12, spacing: 2, color: '#f4f2ec' }, L.screen.w * 0.62, 0.95);
-    title.position.set(0, -L.screen.h / 2 - 0.5, 0.03);
+    const title = textW({ text: p.title.toUpperCase(), size: 110, pad: 12, spacing: 2, color: '#f7f4ec' }, sw * 0.6, 0.95);
+    title.position.set(0, -sh / 2 - 0.66, 0.03);
     if (!SMALL) g.add(title);
 
-    const halo = glowSprite(L.screen.w * 1.7, glowLime, 0.0);
-    halo.position.z = -0.55;
+    const halo = glowSprite(sw * 1.8, glowLime, 0.0);
+    halo.position.z = -0.9;
     g.add(halo);
 
     g.traverse((o) => { if (o.material) o.userData.base = o.material.opacity; });
@@ -410,8 +622,7 @@ async function boot() {
     screens.push({ group: g, z, base: g.position.y, halo });
   });
 
-  const workWord = textW({ text: 'SELECTED WORK', size: 190, spacing: 14, pad: 16, color: '#33333c' }, SMALL ? 4.4 : 9.0, 0.35);
-  workWord.position.set(SMALL ? 0 : -1.5, SMALL ? 6.6 : 6.4, L.screen.z0 - 4);
+  const workWord = new THREE.Group();
   world.add(workWord);
 
   /* ---- stack ring ---- */
@@ -422,18 +633,39 @@ async function boot() {
   const TOOLS = ['React', 'Next.js', 'TypeScript', 'Tailwind', 'TanStack Query', 'Zustand', 'Redux Toolkit', 'Node.js', 'WebSockets', 'WebRTC', 'HLS.js', 'GSAP', 'Framer Motion', 'Git', 'Figma'];
   const chipGroup = new THREE.Group();
   stackGroup.add(chipGroup);
-  TOOLS.forEach((t, i) => {
-    const a = (i / TOOLS.length) * Math.PI * 2;
-    const m = textW({ text: t, font: '"JetBrains Mono", monospace', size: 54, spacing: 3, pad: 16, color: i % 3 === 0 ? '#d9e04b' : '#d3d0c8' }, SMALL ? 1.15 : 1.6, 0.92);
-    m.position.set(Math.cos(a) * L.stack.r, Math.sin(a) * (SMALL ? 1.0 : 2.1), Math.sin(a * 2) * (SMALL ? 2.2 : 5));
-    m.lookAt(0, m.position.y, 0);
-    m.rotateY(Math.PI);
-    chipGroup.add(m);
-  });
-
-  const stackWord = textW({ text: 'STACK', size: 220, spacing: 18, pad: 16, color: '#31313a' }, SMALL ? 3.6 : 6.6, 0.55);
-  stackWord.position.set(0, L.stack.wordY, -6);
-  stackGroup.add(stackWord);
+  function chipTexture(label, hot) {
+    const fs = 34, pad = 30;
+    mctx.font = '500 ' + fs + 'px "JetBrains Mono", monospace';
+    const tw = Math.ceil(mctx.measureText(label.toUpperCase()).width);
+    const w = tw + pad * 2, h = 76;
+    const c = document.createElement('canvas'); c.width = w; c.height = h;
+    const x = c.getContext('2d');
+    roundRect(x, 2, 2, w - 4, h - 4, (h - 4) / 2);
+    x.fillStyle = hot ? 'rgba(40,34,28,.9)' : 'rgba(20,24,40,.82)'; x.fill();
+    x.strokeStyle = hot ? 'rgba(233,215,179,.6)' : 'rgba(247,244,236,.18)';
+    x.lineWidth = 2; x.stroke();
+    x.fillStyle = hot ? '#e9d7b3' : 'rgba(247,244,236,.85)';
+    x.font = '500 ' + fs + 'px "JetBrains Mono", monospace';
+    x.textAlign = 'center'; x.textBaseline = 'middle';
+    x.fillText(label.toUpperCase(), w / 2, h / 2 + 1);
+    return canvasTex(c);
+  }
+  const orb = new THREE.Mesh(
+    new THREE.IcosahedronGeometry(SMALL ? 2.2 : 3.4, 1),
+    new THREE.MeshBasicMaterial({ color: 0x9d94dd, wireframe: true, transparent: true, opacity: 0.22, toneMapped: false })
+  );
+  orb.position.set(SMALL ? 1.5 : 6.4, 1.4, -16);
+  stackGroup.add(orb);
+  const orb2 = new THREE.Mesh(
+    new THREE.TorusGeometry(SMALL ? 2.9 : 4.6, 0.012, 6, 120),
+    new THREE.MeshBasicMaterial({ color: 0xe9d7b3, transparent: true, opacity: 0.35, toneMapped: false })
+  );
+  orb2.position.copy(orb.position);
+  orb2.rotation.x = 1.2;
+  stackGroup.add(orb2);
+  const orbGlow = glowSprite(SMALL ? 8 : 15, glowBlue, 0.14);
+  orbGlow.position.set(orb.position.x, orb.position.y, orb.position.z - 3);
+  stackGroup.add(orbGlow);
 
   /* ---- contact portal ---- */
   const contact = new THREE.Group();
@@ -442,22 +674,19 @@ async function boot() {
 
   const ring = new THREE.Mesh(
     new THREE.TorusGeometry(L.portal.r, 0.045, 12, 150),
-    new THREE.MeshBasicMaterial({ color: 0xd9e04b, toneMapped: false, transparent: true, opacity: 0.5 })
+    new THREE.MeshBasicMaterial({ color: 0xe9d7b3, toneMapped: false, transparent: true, opacity: 0.5 })
   );
   contact.add(ring);
   const ring2 = new THREE.Mesh(
     new THREE.TorusGeometry(L.portal.r2, 0.012, 8, 150),
-    new THREE.MeshBasicMaterial({ color: 0x8f9cff, toneMapped: false, transparent: true, opacity: 0.4 })
+    new THREE.MeshBasicMaterial({ color: 0xa9a2e8, toneMapped: false, transparent: true, opacity: 0.4 })
   );
   contact.add(ring2);
   const portalGlow = glowSprite(L.portal.r * 4, glowLime, 0.22);
   portalGlow.position.z = -1;
   contact.add(portalGlow);
 
-  const contactWord = textW({ text: 'CONTACT', size: 200, spacing: 16, pad: 16, color: '#35353e' }, SMALL ? 3.4 : 6.2, 0.45);
-  contactWord.position.set(0, 0.5, -8);
-  contact.add(contactWord);
-
+  
   /* ---- dust ---- */
   const dustCount = L.dust.n;
   const dustGeo = new THREE.BufferGeometry();
@@ -473,6 +702,14 @@ async function boot() {
     blending: THREE.AdditiveBlending, sizeAttenuation: true, toneMapped: false
   }));
   world.add(dust);
+
+  /* ---- ambient atmosphere ---- */
+  const auraTex = [glowTexture(122, 104, 216), glowLime, glowTexture(96, 128, 214)];
+  [[-14, 6.5, -12, 46, 0.1], [16, 8, -34, 54, 0.09], [-18, 4, -58, 50, 0.08], [12, 9, -84, 58, 0.1]].forEach((a, i) => {
+    const sp = glowSprite(a[3], auraTex[i % 3], a[4]);
+    sp.position.set(a[0], a[1], a[2]);
+    world.add(sp);
+  });
 
   /* ---- camera path (smooth, exactly mapped to scroll) ---- */
   const KEYS = L.path;
@@ -622,6 +859,7 @@ async function boot() {
     camera.position.copy(camPos);
     camera.lookAt(camTgt);
     camera.rotation.z += smX * 0.012;
+    sky.position.copy(camera.position);
 
     const fov = L.fov + clamp(Math.abs(vel) * 24, 0, 5);
     if (Math.abs(camera.fov - fov) > 0.02) { camera.fov = fov; camera.updateProjectionMatrix(); }
@@ -629,7 +867,7 @@ async function boot() {
     const t = clock.elapsedTime;
     wire.rotation.y = t * 0.12;
     wire.rotation.x = t * 0.06;
-    chipGroup.rotation.y = t * 0.09;
+    orb.rotation.y = t * 0.12; orb.rotation.x = t * 0.05; orb2.rotation.z = t * 0.16;
     ring.rotation.z = t * 0.15;
     ring2.rotation.z = -t * 0.09;
     dust.position.z = (t * 0.5) % 6;
@@ -638,8 +876,8 @@ async function boot() {
     for (let i = 0; i < screens.length; i++) {
       const s = screens[i];
       const d = Math.abs(camPos.z - s.z);
-      const on = i === activeProj ? 1 : 0.5;
-      const k = clamp((18 - d) / 6, 0, 1) * (i === activeProj ? 1 : 0.55);
+      const on = i === activeProj ? 1 : 0;
+      const k = i === activeProj ? clamp((15 - d) / 6, 0, 1) : 0;
       fadeGroup(s.group, k);
       s.group.visible = k > 0.01;
       s.group.position.y = s.base + Math.sin(t * 0.6 + i) * 0.05;
