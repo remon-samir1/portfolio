@@ -11,7 +11,7 @@ import * as THREE from './three.module.min.js';
 
 const root = document.documentElement;
 const canvas = document.getElementById('gl');
-const SMALL = window.matchMedia('(max-width: 820px)').matches;
+const SMALL = window.matchMedia('(max-width: 1024px)').matches;
 const DPR_CAP = SMALL ? 1.6 : 1.85;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
@@ -569,10 +569,19 @@ function updatePanels(p) {
 }
 
 /* ---------------- scroll ---------------- */
-let targetP = 0, curP = 0, scrollMax = 1;
+const SECS = [...document.querySelectorAll('.snap')];
+let targetP = 0, curP = 0, scrollMax = 1, secH = 1;
 function readScroll() {
   scrollMax = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-  targetP = clamp(window.scrollY / scrollMax, 0, 1);
+  const y = window.scrollY;
+  if (!SECS.length) { targetP = clamp(y / scrollMax, 0, 1); return; }
+  secH = SECS[0].getBoundingClientRect().height || window.innerHeight;
+  const n = SECS.length;
+  const i = clamp(Math.floor(y / secH + 1e-6), 0, n - 1);
+  const f = clamp((y - i * secH) / secH, 0, 1);
+  const a = STOPS[Math.min(i, STOPS.length - 1)].p;
+  const b = STOPS[Math.min(i + 1, STOPS.length - 1)].p;
+  targetP = i >= STOPS.length - 1 ? a : lerp(a, b, smooth(f));
 }
 readScroll();
 addEventListener('scroll', readScroll, { passive: true });
@@ -638,7 +647,7 @@ function tick(now) {
   if (document.hidden) return;
   elapsed += dt;
 
-  curP = damp(curP, targetP, 6.2, dt);
+  curP = damp(curP, targetP, 9.5, dt);
   sampleKeys(curP);
 
   mx = damp(mx, tmx, 2.6, dt);
@@ -680,22 +689,29 @@ function reveal() {
   });
 }
 
-/* a ?p=0.42 hash lets a screenshot land on an exact frame */
-const forced = (() => {
+/* ?s=3 (or ?p=0.25, snapped to the nearest stop) lands a screenshot on a stop */
+const forcedSec = (() => {
   const q = new URLSearchParams(location.search);
+  if (q.has('s')) {
+    const v = parseInt(q.get('s'), 10);
+    return Number.isFinite(v) ? clamp(v, 0, 9) : null;
+  }
   const v = parseFloat(q.get('p'));
-  return Number.isFinite(v) ? clamp(v, 0, 1) : null;
+  if (!Number.isFinite(v)) return null;
+  let best = 0, bd = 9;
+  STOPS.forEach((st, i) => { const d = Math.abs(st.p - v); if (d < bd) { bd = d; best = i; } });
+  return best;
 })();
 
 requestAnimationFrame(tick);
 
-if (forced !== null) {
+if (forcedSec !== null) {
   const go = () => {
-    const max = Math.max(1, document.documentElement.scrollHeight - window.innerHeight);
-    window.scrollTo(0, forced * max);
+    const h = (SECS[0] && SECS[0].getBoundingClientRect().height) || window.innerHeight;
+    window.scrollTo(0, forcedSec * h);
     readScroll(); curP = targetP; targetP = curP;
   };
   go();
-  setTimeout(go, 400);
-  setTimeout(go, 1400);
+  setTimeout(go, 500);
+  setTimeout(go, 1600);
 }
