@@ -12,7 +12,7 @@ import * as THREE from './three.module.min.js';
 const root = document.documentElement;
 const canvas = document.getElementById('gl');
 const SMALL = window.matchMedia('(max-width: 1024px)').matches;
-const DPR_CAP = SMALL ? 1.6 : 1.85;
+const DPR_CAP = SMALL ? 2 : 2;
 
 const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 const smooth = (t) => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
@@ -21,14 +21,14 @@ const damp = (cur, target, lambda, dt) => lerp(cur, target, 1 - Math.exp(-lambda
 
 /* ---------------- renderer ---------------- */
 const renderer = new THREE.WebGLRenderer({
-  canvas, antialias: !SMALL, alpha: false, powerPreference: 'high-performance', stencil: false
+  canvas, antialias: true, alpha: false, powerPreference: 'high-performance', stencil: false
 });
 renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, DPR_CAP));
 renderer.setSize(window.innerWidth, window.innerHeight, false);
 renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.toneMappingExposure = 0.98;
-const MAXANISO = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+const MAXANISO = renderer.capabilities.getMaxAnisotropy();
 
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0xF3ECDF);
